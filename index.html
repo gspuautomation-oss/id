@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Employee ID check</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #17212b; --soft: #566370; --line: #d9dfe5; --bg: #eef1f4; --card: #fff;
+    --accent: #1d4f7c; --accent-ink: #fff;
+    --ok: #146c43; --bad: #a82a2a; --warn: #8a5a00;
+    --ok-bg: #e2f2e9; --bad-bg: #fae6e5; --warn-bg: #fcf0d6;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1, h2, h3, p { margin: 0; }
+  img { max-width: 100%; display: block; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid #7fb2dd; outline-offset: 2px; }
+</style>
+<style>
+  main { max-width: 460px; margin: 0 auto; min-height: 100vh; background: var(--card); padding-bottom: 32px; }
+  .band { color: #fff; padding: 28px 24px 26px; display: flex; gap: 16px; align-items: center; }
+  .band svg { flex: none; width: 48px; height: 48px; }
+  .band h1 { font-size: 24px; line-height: 1.2; font-weight: 700; }
+  .band p { margin-top: 4px; font-size: 15px; }
+  .ok { background: var(--ok); } .bad { background: var(--bad); } .warn { background: var(--warn); } .wait { background: #3d4d5c; }
+  .again { border: 0; border-radius: 8px; padding: 12px 20px; font-weight: 600; background: var(--accent); color: #fff; }
+  .who { padding: 24px 24px 8px; }
+  .who h2 { font-size: 26px; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+  dl { margin: 16px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; }
+  dt { color: var(--soft); } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .imgs { padding: 16px 24px 0; display: grid; gap: 16px; justify-items: center; }
+  .imgs img { border-radius: 10px; border: 1px solid var(--line); max-height: 76vh; }
+  .note { padding: 20px 24px 0; color: var(--soft); font-size: 14px; }
+  .plain { padding: 24px; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="config.js"></script>
+<script>
+(function () {
+  var app = document.getElementById('app');
+  var ICON = {
+    ok: '<path d="M14 25l7 7 14-15"/>',
+    bad: '<path d="M16 16l16 16M32 16L16 32"/>',
+    warn: '<path d="M24 13v14M24 34v.5"/>',
+    wait: '<path d="M24 13v12l8 5"/>'
+  };
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function band(kind, title, sub) {
+    var b = el('header', 'band ' + kind);
+    b.innerHTML = '<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" ' +
+      'stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="21" stroke-width="3"/>' + ICON[kind] + '</svg>';
+    var t = el('div');
+    t.appendChild(el('h1', '', title));
+    if (sub) t.appendChild(el('p', '', sub));
+    b.appendChild(t);
+    app.appendChild(b);
+  }
+
+  function failed() {
+    app.textContent = '';
+    band('warn', 'Could not check this card', 'Check your internet connection and try again.');
+    var p = el('p', 'plain'), b = el('button', 'again', 'Try again');
+    b.onclick = check; p.appendChild(b); app.appendChild(p);
+  }
+
+  function check() {
+    var code = new URLSearchParams(location.search).get('c');
+    app.textContent = '';
+    if (!code) { band('warn', 'No card to check', 'Scan the QR code on an ID card.'); return; }
+    band('wait', 'Checking card', 'This takes a few seconds.');
+    var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 30000);
+    // No cookies are sent, so it does not matter which Google accounts the phone is signed in to.
+    fetch(window.SCRIPT_URL + '?card=' + encodeURIComponent(code), { credentials: 'omit', signal: stop.signal })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d.state === 'error') throw 0; app.textContent = ''; render(d); })
+      .catch(failed).then(function () { clearTimeout(timer); });
+  }
+
+  function render(d) {
+  if (d.state === 'unknown') {
+    band('bad', 'Card not recognised', 'No card was issued with this QR code.');
+  } else if (d.state === 'revoked') {
+    band('bad', 'Card cancelled', 'This ID card is no longer valid.');
+  } else {
+    if (d.employment === 'working') band('ok', 'Currently employed', 'Status: ' + d.statusText);
+    else if (d.employment === 'ended') band('bad', 'Not currently employed', d.statusText ? 'Status: ' + d.statusText : 'Not on the current staff list');
+    else band('warn', 'Status not confirmed', d.statusText ? 'Status: ' + d.statusText : 'Please check with the company');
+
+    var who = el('section', 'who');
+    who.appendChild(el('h2', '', d.name));
+    var dl = el('dl');
+    [['Company', d.company], ['Designation', d.designation], ['Employee ID', d.empCode]].forEach(function (r) {
+      if (!r[1]) return;
+      dl.appendChild(el('dt', '', r[0]));
+      dl.appendChild(el('dd', '', r[1]));
+    });
+    who.appendChild(dl);
+    app.appendChild(who);
+
+    var imgs = el('section', 'imgs');
+    [['front', 'Front of ID card'], ['back', 'Back of ID card']].forEach(function (s) {
+      if (!d[s[0]]) return;
+      var i = el('img');
+      i.src = d[s[0]];
+      i.alt = s[1];
+      imgs.appendChild(i);
+    });
+    app.appendChild(imgs);
+    app.appendChild(el('p', 'note', 'Compare this card with the one you are holding. If they differ, do not accept it.'));
+  }
+  app.appendChild(el('p', 'note', 'Checked ' + d.checkedAt));
+  }
+
+  check();
+})();
+</script>
+</body>
+</html>

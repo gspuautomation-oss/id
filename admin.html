@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>ID Card QR</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #17212b; --soft: #566370; --line: #d9dfe5; --bg: #eef1f4; --card: #fff;
+    --accent: #1d4f7c; --accent-ink: #fff;
+    --ok: #146c43; --bad: #a82a2a; --warn: #8a5a00;
+    --ok-bg: #e2f2e9; --bad-bg: #fae6e5; --warn-bg: #fcf0d6;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1, h2, h3, p { margin: 0; }
+  img { max-width: 100%; display: block; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid #7fb2dd; outline-offset: 2px; }
+</style>
+<style>
+  .btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 9px 16px; font-weight: 600; cursor: pointer; }
+  .btn:hover { border-color: #9fb0c0; }
+  .btn.main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.main:hover { background: #163f64; }
+  .btn.danger { color: var(--bad); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  label { display: block; font-weight: 600; font-size: 14px; }
+  input[type=text], input[type=password], input[type=search], select {
+    width: 100%; margin-top: 4px; padding: 9px 12px; border: 1px solid #b9c4ce; border-radius: 8px; background: #fff; font-weight: 400; font-size: 16px; }
+  .msg { padding: 10px 14px; border-radius: 8px; font-size: 15px; }
+  .msg.bad { background: var(--bad-bg); color: var(--bad); } .msg.ok { background: var(--ok-bg); color: var(--ok); }
+  .msg.warn { background: var(--warn-bg); color: #664200; }
+
+  .gate { max-width: 380px; margin: 12vh auto 0; padding: 32px; background: var(--card); border-radius: 14px; }
+  .gate form { display: grid; gap: 16px; margin-top: 8px; }
+  .gate h1 { font-size: 24px; } .gate p { color: var(--soft); }
+
+  header.top { background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; gap: 12px; align-items: center; }
+  header.top h1 { font-size: 20px; margin-right: auto; }
+  .cols { display: grid; grid-template-columns: 360px 1fr; height: calc(100vh - 70px); }
+  .side { border-right: 1px solid var(--line); background: var(--card); display: flex; flex-direction: column; min-height: 0; }
+  .filters { padding: 16px; display: grid; gap: 10px; border-bottom: 1px solid var(--line); }
+  .count { font-size: 14px; color: var(--soft); }
+  .list { overflow: auto; flex: 1; margin: 0; padding: 8px; list-style: none; }
+  .list button { width: 100%; text-align: left; border: 0; background: none; border-radius: 8px; padding: 9px 10px; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+  .list button:hover { background: var(--bg); }
+  .list button[aria-current=true] { background: #dfeaf4; }
+  .list b { font-weight: 600; } .list small { color: var(--soft); font-size: 13.5px; grid-column: 1; }
+  .tag { font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--bg); color: var(--soft); white-space: nowrap; }
+  .tag.ok { background: var(--ok-bg); color: var(--ok); } .tag.bad { background: var(--bad-bg); color: var(--bad); } .tag.warn { background: var(--warn-bg); color: #664200; }
+
+  .work { overflow: auto; padding: 24px 32px 48px; }
+  .empty { color: var(--soft); max-width: 44ch; margin: 14vh auto 0; text-align: center; }
+  .head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 18px; }
+  .head h2 { font-size: 26px; line-height: 1.2; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; max-width: 1060px; }
+  .fields { display: grid; gap: 14px; }
+  .fields hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+  .hint { color: var(--soft); font-size: 14px; }
+  .stage { background: #dde3e9; border-radius: 12px; padding: 20px; min-height: 340px; display: grid; place-items: center; }
+  .sides { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .sides .btn[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .drop { border: 2px dashed #93a3b2; border-radius: 12px; padding: 44px 28px; text-align: center; width: 100%; cursor: pointer; background: #eef2f5; }
+  .drop.over { border-color: var(--accent); background: #e0ebf5; }
+  .drop b { display: block; font-size: 18px; }
+  .wrap { position: relative; display: inline-block; line-height: 0; touch-action: none; }
+  .wrap > img { max-height: 62vh; max-width: 100%; border-radius: 6px; user-select: none; -webkit-user-drag: none; }
+  #qr { position: absolute; cursor: move; touch-action: none; outline: 2px solid #1d7fd1; }
+  #qr img { width: 100%; height: 100%; max-width: none; pointer-events: none; image-rendering: pixelated; }
+  #grip { position: absolute; right: -11px; bottom: -11px; width: 22px; height: 22px; border-radius: 50%; background: #1d7fd1; border: 3px solid #fff; cursor: nwse-resize; touch-action: none; }
+  input[type=range] { width: 100%; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .row .btn { flex: 1 1 auto; }
+  dialog { border: 0; border-radius: 14px; padding: 28px; max-width: 520px; width: calc(100% - 32px); }
+  dialog::backdrop { background: rgba(15, 25, 35, .45); }
+  dialog h2 { font-size: 20px; margin-bottom: 8px; } dialog .row { margin-top: 18px; }
+  @media (max-width: 1080px) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) {
+    .cols { grid-template-columns: 1fr; height: auto; } .side { border-right: 0; } .list { max-height: 300px; }
+    .work { padding: 20px 16px 48px; } header.top { padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<section class="gate" id="gate">
+  <h1>ID Card QR</h1>
+  <p>Sign in to add or change cards.</p>
+  <form id="gateForm">
+    <label>Passcode <input type="password" id="pass" required minlength="8" autocomplete="current-password"></label>
+    <div class="msg bad" id="gateMsg" role="alert" hidden></div>
+    <button class="btn main" id="gateBtn">Sign in</button>
+  </form>
+</section>
+
+<div id="appBox" hidden>
+  <header class="top">
+    <h1>ID Card QR</h1>
+    <button class="btn" id="outBtn">Sign out</button>
+  </header>
+  <div class="cols">
+    <aside class="side">
+      <div class="filters">
+        <label>Company <select id="company"></select></label>
+        <label>Find employee <input type="search" id="search" placeholder="Name or employee ID"></label>
+        <div class="count" id="count"></div>
+      </div>
+      <ul class="list" id="list"></ul>
+    </aside>
+    <main class="work" id="work">
+      <p class="empty" id="empty">Choose an employee, then upload the ID card you designed. The QR code is made for you and placed on the card.</p>
+      <div id="editor" hidden>
+        <div class="head"><h2 id="eName"></h2><span class="tag" id="eStatus"></span></div>
+        <div class="grid">
+          <div>
+            <div class="sides" id="sides">
+              <button class="btn" data-side="front" aria-pressed="true">Front</button>
+              <button class="btn" data-side="back" aria-pressed="false">Back (optional)</button>
+              <button class="btn" id="changeBtn" hidden>Change image</button>
+            </div>
+            <div class="stage" id="stage">
+              <label class="drop" id="drop" tabindex="0">
+                <b id="dropTitle">Upload the front of the card</b>
+                <span class="hint">Drop a file here or click to choose. PNG, JPG or PDF.</span>
+                <input type="file" id="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" hidden>
+              </label>
+              <div class="wrap" id="wrap" hidden>
+                <img id="cardImg" alt="ID card">
+                <div id="qr" tabindex="0" role="img" aria-label="QR code. Drag to move, or use the arrow keys."><img id="qrImg" alt=""><span id="grip"></span></div>
+              </div>
+            </div>
+            <p class="hint" id="stageHint" style="margin-top:10px"></p>
+          </div>
+          <div class="fields">
+            <label>Name <input type="text" id="fName"></label>
+            <label>Company <input type="text" id="fCompany" list="companies"><datalist id="companies"></datalist></label>
+            <label>Designation <input type="text" id="fDesig"></label>
+            <hr>
+            <div id="sizeBox">
+              <label>QR code size <input type="range" id="size" min="12" max="80" step="0.5"></label>
+              <p class="hint" id="sizeText"></p>
+            </div>
+            <button class="btn" id="sideBtn" type="button"></button>
+            <button class="btn main" id="saveBtn">Save card</button>
+            <div class="msg" id="msg" role="status" hidden></div>
+            <div id="done" hidden>
+              <div class="row">
+                <button class="btn" id="dlCard">Download card</button>
+                <button class="btn" id="dlQr">Download QR only</button>
+                <button class="btn" id="openBtn">Open scan page</button>
+                <button class="btn danger" id="revokeBtn">Cancel this card</button>
+              </div>
+            </div>
+            <p class="hint">Anyone who scans the QR code sees this card image, so everything printed on it is visible to them.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<dialog id="confirm">
+  <h2>Cancel this card?</h2>
+  <p>The printed QR code will show "Card cancelled". Use this for a lost or stolen card. Your next upload for this employee gets a new QR code, so the card must be printed again.</p>
+  <div class="row"><button class="btn" id="cNo">Keep card</button><button class="btn danger" id="cYes">Cancel card</button></div>
+</dialog>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js" integrity="sha384-e9EFD6BGC90bkW9aDV5xbbBfzwN7G8YImHao2lfLVKV/hPB0E0go+H3I64h7oHtA" crossorigin="anonymous"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var session = '', state = null, emp = null, seq = 0;
+  var card; // what is on the stage: {code, side, qrSide, imgs:{front,back}, pos:{x,y,w}, saved, dirty}
+  var CARD_SHORT_MM = 54;  // standard ID card is 54 x 86 mm
+  var MIN_QR_MM = 18;
+
+  /* ---- server ---- */
+  // text/plain keeps this a simple request, which Apps Script accepts. No cookies are sent.
+  function call(fn) {
+    var args = [].slice.call(arguments, 1);
+    return fetch(window.SCRIPT_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+      .then(function (r) { return r.json(); })
+      .catch(function () { throw new Error('Could not reach the server. Check your internet connection and try again.'); })
+      .then(function (r) {
+        if (r.error === 'SIGNED_OUT') { signOut(); gateError('You were signed out. Sign in again.'); throw new Error('You were signed out.'); }
+        if (r.error) throw new Error(r.error);
+        return r.value;
+      });
+  }
+  function remember(v) { session = v; try { v ? sessionStorage.setItem('s', v) : sessionStorage.removeItem('s'); } catch (e) {} }
+  function show(box, kind, text) { box.className = 'msg ' + kind; box.textContent = text; box.hidden = !text; }
+
+  /* ---- sign in ---- */
+  function gateError(t) { $('gateMsg').textContent = t; $('gateMsg').hidden = !t; }
+  function signOut() { remember(''); state = null; emp = null; $('appBox').hidden = true; $('gate').hidden = false; $('editor').hidden = true; $('empty').hidden = false; }
+  $('gateForm').onsubmit = function (e) {
+    e.preventDefault(); gateError('');
+    $('gateBtn').disabled = true;
+    call('login', $('pass').value).then(function (s) {
+      $('pass').value = ''; remember(s); return load();
+    }).catch(function (x) { gateError(x.message); }).then(function () { $('gateBtn').disabled = false; });
+  };
+  $('outBtn').onclick = function () { if (!leaveOk()) return; call('logout', session).catch(function () {}); signOut(); };
+
+  function load() {
+    return call('list', session).then(function (s) {
+      state = s;
+      $('gate').hidden = true; $('appBox').hidden = false;
+      fill($('company'), [['', 'All companies']].concat(s.companies.map(function (c) { return [c, c]; }), [['-', 'No company set']]));
+      $('companies').innerHTML = '';
+      s.companies.forEach(function (c) { var o = document.createElement('option'); o.value = c; $('companies').appendChild(o); });
+      drawList();
+    });
+  }
+  function fill(sel, opts) {
+    sel.innerHTML = '';
+    opts.forEach(function (o) { var e = document.createElement('option'); e.value = o[0]; e.textContent = o[1]; sel.appendChild(e); });
+  }
+
+  /* ---- list ---- */
+  function drawList() {
+    var c = $('company').value, q = $('search').value.trim().toLowerCase();
+    var rows = state.employees.filter(function (e) {
+      return (!c || (c === '-' ? !e.company : e.company === c)) &&
+        (!q || (e.name + ' ' + e.sheetName + ' ' + e.empCode).toLowerCase().indexOf(q) >= 0);
+    });
+    $('count').textContent = rows.filter(function (e) { return e.code; }).length + ' of ' + rows.length + ' have a QR card';
+    $('list').innerHTML = '';
+    rows.forEach(function (e) {
+      var li = document.createElement('li'), b = document.createElement('button');
+      var n = document.createElement('b'), s = document.createElement('small'), t = document.createElement('span');
+      n.textContent = e.name; s.textContent = e.empCode + (e.designation ? ', ' + e.designation : '');
+      var left = e.employment !== 'working';
+      t.className = 'tag' + (left ? ' ' + tagKind(e) : e.code ? ' ok' : '');
+      t.textContent = left ? (e.statusText || 'No status') : e.code ? 'QR ready' : 'No card';
+      b.append(n, t, s);
+      b.setAttribute('aria-current', emp === e);
+      b.onclick = function () { open(e); };
+      li.appendChild(b); $('list').appendChild(li);
+    });
+  }
+  function tagKind(e) { return e.employment === 'working' ? 'ok' : e.employment === 'ended' ? 'bad' : 'warn'; }
+  $('company').onchange = $('search').oninput = drawList;
+
+  /* ---- editor ---- */
+  function leaveOk() { return !(card && card.dirty) || window.confirm('This card has not been saved. Leave it?'); }
+  function open(e) {
+    if (e === emp || !leaveOk()) return;
+    emp = e; var my = ++seq;
+    var p = (state.positions || {})[e.company] || { side: 'front', x: 0.62, y: 0.72, w: 0.32 };
+    card = { code: '', side: 'front', qrSide: p.side, imgs: {}, pos: { x: p.x, y: p.y, w: p.w }, saved: false, dirty: false };
+    drawList();
+    $('empty').hidden = true; $('editor').hidden = false;
+    if (window.innerWidth <= 760) $('work').scrollIntoView();
+    $('eName').textContent = e.name;
+    $('eStatus').textContent = e.statusText || 'No status'; $('eStatus').className = 'tag ' + tagKind(e);
+    $('fName').value = e.name; $('fCompany').value = e.company; $('fDesig').value = e.designation;
+    show($('msg'), '', ''); busy(true, 'Loading…'); draw();
+    call('prepare', session, e.empCode).then(function (r) {
+      if (my !== seq) return;
+      card.code = r.code;
+      $('qrImg').src = qrCanvas(qrText(), 8).toDataURL();
+      if (!r.front) return;
+      card.saved = true;
+      return Promise.all([toCanvas(r.front), r.back ? toCanvas(r.back) : null]).then(function (c) {
+        if (my !== seq) return;
+        card.imgs = { front: c[0], back: c[1] };
+      });
+    }).then(function () { if (my === seq) { busy(false); draw(); } })
+      .catch(function (x) { if (my === seq) { busy(false); $('saveBtn').disabled = true; show($('msg'), 'bad', x.message); } });
+  }
+  function busy(on, text) { $('saveBtn').disabled = on; $('saveBtn').textContent = on ? text : (card.saved ? 'Save new version' : 'Save card'); $('file').disabled = on; }
+  function edited() { card.dirty = true; $('done').hidden = true; if ($('msg').classList.contains('ok')) show($('msg'), '', ''); }
+
+  // A saved card already has its QR code in the picture, so the movable QR is shown only for a new upload.
+  function showingSaved() { return card.saved && !card.dirty; }
+
+  function draw() {
+    var img = card.imgs[card.side], back = card.side === 'back';
+    [].forEach.call(document.querySelectorAll('#sides [data-side]'), function (b) { b.setAttribute('aria-pressed', b.dataset.side === card.side); });
+    $('drop').style.display = img ? 'none' : ''; $('wrap').hidden = !img; $('changeBtn').hidden = !img;
+    $('dropTitle').textContent = 'Upload the ' + card.side + ' of the card';
+    var placing = !showingSaved();
+    $('qr').hidden = !(img && placing && card.qrSide === card.side && card.code);
+    $('sizeBox').hidden = !placing || !card.imgs[card.qrSide] || card.qrSide !== card.side;
+    $('sideBtn').hidden = !placing || !img || card.qrSide === card.side;
+    $('sideBtn').textContent = 'Put the QR code on the ' + card.side + ' instead';
+    $('done').hidden = !showingSaved() || !card.imgs.front;
+    $('stageHint').textContent = !img ? '' : showingSaved() ? 'This is the saved card. To change it, upload a new image of the card without a QR code.' :
+      card.qrSide === card.side ? 'Drag the QR code onto its space. Pull the blue dot to resize it.' : 'The QR code is on the ' + card.qrSide + '.';
+    if (img) { $('cardImg').src = img.url || (img.url = img.toDataURL('image/jpeg', 0.9)); $('cardImg').alt = (back ? 'Back' : 'Front') + ' of ID card'; placeQr(); }
+  }
+  [].forEach.call(document.querySelectorAll('#sides [data-side]'), function (b) { b.onclick = function () { card.side = b.dataset.side; draw(); }; });
+  $('sideBtn').onclick = function () { card.qrSide = card.side; edited(); draw(); };
+  ['fName', 'fCompany', 'fDesig'].forEach(function (id) { $(id).oninput = function () { if (!card.saved) card.dirty = true; }; });
+
+  /* ---- QR position: x, y, w are fractions of the card's width / height / width ---- */
+  function placeQr() {
+    var c = card.imgs[card.qrSide]; if (!c) return;
+    var p = card.pos, ar = c.width / c.height;
+    p.w = Math.min(Math.max(p.w, 0.1), 0.9, 0.9 / ar);
+    p.x = Math.min(Math.max(p.x, 0), 1 - p.w);
+    p.y = Math.min(Math.max(p.y, 0), 1 - p.w * ar);
+    var s = $('qr').style;
+    s.left = p.x * 100 + '%'; s.top = p.y * 100 + '%'; s.width = p.w * 100 + '%'; s.height = p.w * ar * 100 + '%';
+    var mm = p.w * (ar < 1 ? CARD_SHORT_MM : 86);
+    $('size').value = p.w * 100;
+    $('sizeText').textContent = 'About ' + mm.toFixed(0) + ' mm wide on a standard card.' + (mm < MIN_QR_MM ? ' Too small to scan well. Make it at least ' + MIN_QR_MM + ' mm.' : '');
+    $('sizeText').style.color = mm < MIN_QR_MM ? 'var(--bad)' : '';
+  }
+  $('size').oninput = function () { card.pos.w = this.value / 100; edited(); placeQr(); };
+  $('qr').onpointerdown = function (e) {
+    e.preventDefault();
+    var r = $('wrap').getBoundingClientRect(), resize = e.target.id === 'grip', p = card.pos;
+    var s = { X: e.clientX, Y: e.clientY, x: p.x, y: p.y, w: p.w };
+    this.setPointerCapture(e.pointerId); this.focus();
+    this.onpointermove = function (m) {
+      var dx = (m.clientX - s.X) / r.width, dy = (m.clientY - s.Y) / r.height;
+      if (resize) p.w = s.w + Math.max(dx, dy * r.height / r.width); else { p.x = s.x + dx; p.y = s.y + dy; }
+      edited(); placeQr();
+    };
+    this.onpointerup = this.onpointercancel = function () { this.onpointermove = null; };
+  };
+  $('qr').onkeydown = function (e) {
+    var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!d) return; e.preventDefault();
+    card.pos.x += d[0] * 0.005; card.pos.y += d[1] * 0.005; edited(); placeQr();
+  };
+
+  /* ---- files ---- */
+  $('changeBtn').onclick = function () { $('file').click(); };
+  $('drop').onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+  $('file').onchange = function () { var f = this.files[0]; this.value = ''; if (f) take(f); };
+  $('stage').ondragover = function (e) { e.preventDefault(); $('drop').classList.add('over'); };
+  $('stage').ondragleave = function () { $('drop').classList.remove('over'); };
+  $('stage').ondrop = function (e) { e.preventDefault(); $('drop').classList.remove('over'); if (e.dataTransfer.files[0] && !$('file').disabled) take(e.dataTransfer.files[0]); };
+
+  function take(f) {
+    var my = seq, side = card.side;
+    show($('msg'), '', '');
+    (/pdf$/i.test(f.type || f.name) ? readPdf(f) : readFile(f).then(toCanvas).then(function (c) { return [c]; })).then(function (pages) {
+      if (my !== seq) return;
+      // Replacing a saved card starts again, because its pictures already contain the old QR code.
+      if (showingSaved()) card.imgs = {};
+      card.imgs[side] = pages[0];
+      if (pages[1] && side === 'front') card.imgs.back = pages[1];
+      if (!card.imgs[card.qrSide]) card.qrSide = side;
+      edited(); draw();
+    }).catch(function () { show($('msg'), 'bad', 'That file could not be opened. Use a PNG, JPG or PDF.'); });
+  }
+  function readFile(f) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = no; r.readAsDataURL(f); }); }
+  function toCanvas(src) {
+    return new Promise(function (ok, no) {
+      var i = new Image();
+      i.onload = function () { ok(scaled(i, i.naturalWidth, i.naturalHeight, 3000)); };
+      i.onerror = no; i.src = src;
+    });
+  }
+  function scaled(src, w, h, max) {
+    var k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  }
+  var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  function readPdf(f) {
+    var lib = window.pdfjsLib ? Promise.resolve() : new Promise(function (ok, no) {
+      var s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+    });
+    return Promise.all([lib, f.arrayBuffer()]).then(function (r) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+      return pdfjsLib.getDocument({ data: r[1], isEvalSupported: false }).promise;
+    }).then(function (doc) {
+      var nums = doc.numPages > 1 ? [1, 2] : [1];
+      return Promise.all(nums.map(function (n) {
+        return doc.getPage(n).then(function (pg) {
+          var v = pg.getViewport({ scale: 1 }); v = pg.getViewport({ scale: 1800 / Math.max(v.width, v.height) });
+          var c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
+          return pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise.then(function () { return c; });
+        });
+      }));
+    });
+  }
+
+  /* ---- QR ---- */
+  // The scan page is index.html in the same folder as this page.
+  var SCAN_URL = new URL('./', location.href).href.split(/[?#]/)[0];
+  function qrText() { return SCAN_URL + '?c=' + card.code; }
+  function qrCanvas(text, cell) {
+    var q = qrcode(0, 'M'); q.addData(text); q.make();
+    var n = q.getModuleCount(), m = 4, c = document.createElement('canvas');
+    c.width = c.height = (n + m * 2) * cell;
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
+    for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + m) * cell, (r + m) * cell, cell, cell);
+    return c;
+  }
+  // Card picture with the QR drawn in. The picture is enlarged first if it is too small for a sharp QR.
+  function compose(side) {
+    var src = card.imgs[side]; if (!src) return null;
+    if (side !== card.qrSide) return src;
+    var one = qrCanvas(qrText(), 1).width, p = card.pos;
+    var k = Math.max(1, Math.min(one * 6 / (p.w * src.width), 3000 / Math.max(src.width, src.height)));
+    var c = document.createElement('canvas'); c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
+    var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height);
+    var w = Math.round(p.w * c.width), q = qrCanvas(qrText(), Math.max(1, Math.round(w / one)));
+    x.imageSmoothingEnabled = q.width !== w;
+    x.drawImage(q, Math.round(p.x * c.width), Math.round(p.y * c.height), w, w);
+    return c;
+  }
+
+  /* ---- save and download ---- */
+  $('saveBtn').onclick = function () {
+    if (!card.imgs.front) { card.side = 'front'; draw(); return show($('msg'), 'bad', 'Upload the front of the card first.'); }
+    if (!/^https:/.test(SCAN_URL) && !window.ALLOW_TEST) return show($('msg'), 'bad', 'Open this page from its website address, not from a file on your computer. The QR code would not work.');
+    var e = emp, c = card, keep = showingSaved();
+    var front = keep ? c.imgs.front : compose('front'), back = c.imgs.back ? (keep ? c.imgs.back : compose('back')) : null;
+    var send = function (v) { return v ? scaled(v, v.width, v.height, 1800).toDataURL('image/jpeg', 0.9) : ''; };
+    var f = { name: $('fName').value.trim(), company: $('fCompany').value.trim(), designation: $('fDesig').value.trim() };
+    show($('msg'), '', ''); busy(true, 'Saving…');
+    $('list').inert = true;
+    call('save', session, {
+      empCode: e.empCode, code: c.code, name: f.name, company: f.company, designation: f.designation,
+      front: send(front), back: send(back),
+      position: keep ? null : { side: c.qrSide, x: c.pos.x, y: c.pos.y, w: c.pos.w }
+    }).then(function (r) {
+      if (!keep) state.positions[f.company || 'default'] = { side: c.qrSide, x: c.pos.x, y: c.pos.y, w: c.pos.w };
+      c.imgs = { front: front, back: back }; c.saved = true; c.dirty = false;
+      Object.assign(e, f, { code: r.code, updated: r.updated });
+      $('eName').textContent = e.name;
+      drawList(); show($('msg'), 'ok', 'Saved. Download the card and print it.');
+    }).catch(function (x) { show($('msg'), 'bad', x.message); })
+      .then(function () { $('list').inert = false; busy(false); draw(); });
+  };
+  function download(canvas, name) {
+    canvas.toBlob(function (b) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.target = '_self';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    }, 'image/png');
+  }
+  function fileBase() { return (emp.empCode + '-' + emp.name).replace(/[^\w]+/g, '-'); }
+  $('dlCard').onclick = function () {
+    download(card.imgs.front, fileBase() + '-front.png');
+    if (card.imgs.back) setTimeout(function () { download(card.imgs.back, fileBase() + '-back.png'); }, 600);
+  };
+  $('dlQr').onclick = function () { download(qrCanvas(qrText(), 20), fileBase() + '-qr.png'); };
+  $('openBtn').onclick = function () { window.open(qrText(), '_blank'); };
+  $('revokeBtn').onclick = function () { $('confirm').showModal(); };
+  $('cNo').onclick = function () { $('confirm').close(); };
+  $('cYes').onclick = function () {
+    $('confirm').close(); var e = emp; busy(true, 'Cancelling…');
+    call('revoke', session, e.empCode).then(function () {
+      e.code = ''; card = null; emp = null; open(e); show($('msg'), 'warn', 'Card cancelled. Upload the card again to make a new QR code.');
+    }).catch(function (x) { busy(false); show($('msg'), 'bad', x.message); });
+  };
+
+  try { session = sessionStorage.getItem('s') || ''; } catch (e) {}
+  if (session) load().catch(function () {});
+})();
+</script>
+</body>
+</html>
